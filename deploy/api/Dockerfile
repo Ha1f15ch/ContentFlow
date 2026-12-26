@@ -6,6 +6,7 @@ COPY ContentFlow.Domain/ContentFlow.Domain.csproj ContentFlow.Domain/
 COPY ContentFlow.Application/ContentFlow.Application.csproj ContentFlow.Application/
 COPY ContentFlow.Infrastructure/ContentFlow.Infrastructure.csproj ContentFlow.Infrastructure/
 COPY ContentFlow.Web/ContentFlow.Web.csproj ContentFlow.Web/
+COPY LazyAlexator/LazyAlexator.csproj LazyAlexator/
 
 RUN dotnet restore ContentFlow.Web/ContentFlow.Web.csproj
 
