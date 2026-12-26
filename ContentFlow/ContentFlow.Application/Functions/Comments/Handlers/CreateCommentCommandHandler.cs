@@ -3,6 +3,7 @@ using ContentFlow.Application.Exceptions;
 using ContentFlow.Application.Functions.Comments.Commands;
 using ContentFlow.Application.Interfaces.Comment;
 using ContentFlow.Application.Interfaces.Common;
+using ContentFlow.Application.Interfaces.Notification;
 using ContentFlow.Application.Interfaces.Posts;
 using ContentFlow.Application.Interfaces.Users;
 using ContentFlow.Domain.Entities;
@@ -16,6 +17,7 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
     private readonly ICommentRepository _commentRepository;
     private readonly IPostRepository _postRepository;
     private readonly IUserService _userService;
+    private readonly INotificationService _notificationService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<CreateCommentCommandHandler> _logger;
     
@@ -23,12 +25,14 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
         IPostRepository postRepository, 
         ICommentRepository commentRepository, 
         IUserService userService,
+        INotificationService notificationService,
         IUnitOfWork unitOfWork,
         ILogger<CreateCommentCommandHandler> logger)
     {
         _postRepository = postRepository;
         _commentRepository = commentRepository;
         _userService = userService;
+        _notificationService = notificationService;
         _unitOfWork = unitOfWork;
         _logger = logger;
     }
@@ -114,6 +118,24 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
 
             await _commentRepository.AddAsync(newComment, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await _notificationService.NotifyCommentCreatedAsync(
+                    request.PostId,
+                    newComment.Id,
+                    user.Id,
+                    request.ParentCommentId,
+                    newComment.Content,
+                    cancellationToken);
+            }
+            catch (Exception notificationEx)
+            {
+                _logger.LogError(
+                    notificationEx,
+                    "Comment {CommentId} was saved, but notifications were not created.",
+                    newComment.Id);
+            }
 
             _logger.LogInformation(
                 "Comment {CommentId} created successfully on post {PostId}. ReplyTo: {ParentId}", 

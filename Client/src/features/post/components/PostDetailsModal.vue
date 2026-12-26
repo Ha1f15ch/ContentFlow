@@ -79,6 +79,7 @@
             :post-id="post.id"
             :is-authenticated="isAuthenticated"
             :initial-count="post.commentCount ?? 0"
+            :target-comment-id="targetCommentId"
           />
         </div>
       </div>
@@ -99,6 +100,7 @@ const props = defineProps({
   modelValue: { type: Boolean, default: false },
   postId: { type: Number, default: null },
   isAuthenticated: { type: Boolean, default: false },
+  targetCommentId: { type: Number, default: null },
 });
 
 const emit = defineEmits(["update:modelValue", "reaction-updated"]);
@@ -187,10 +189,19 @@ watch(
       return;
     }
 
-    commentsExpanded.value = false;
+    commentsExpanded.value = !!props.targetCommentId;
     await loadPost();
   },
   { immediate: true }
+);
+
+watch(
+  () => props.targetCommentId,
+  (commentId) => {
+    if (commentId) {
+      commentsExpanded.value = true;
+    }
+  }
 );
 
 watch(

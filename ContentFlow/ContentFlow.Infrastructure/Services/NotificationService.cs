@@ -1,7 +1,10 @@
 ﻿using System.Text.Json;
+using ContentFlow.Application.Common;
+using ContentFlow.Application.Interfaces.Comment;
 using ContentFlow.Application.Interfaces.Common;
 using ContentFlow.Application.Interfaces.Common.Jobs;
 using ContentFlow.Application.Interfaces.Notification;
+using ContentFlow.Application.Interfaces.Posts;
 using ContentFlow.Application.Interfaces.Subscription;
 using ContentFlow.Application.Interfaces.UserProfile;
 using ContentFlow.Application.Interfaces.Users;
@@ -19,6 +22,8 @@ public class NotificationService : INotificationService
     private readonly IRealtimeNotificationSender _realtimeNotificationSender;
     private readonly IUserProfileRepository _userProfileRepository;
     private readonly IUserService _userService;
+    private readonly IPostRepository _postRepository;
+    private readonly ICommentRepository _commentRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<NotificationService> _logger;
     
@@ -29,6 +34,8 @@ public class NotificationService : INotificationService
         IRealtimeNotificationSender realtimeNotificationSender,
         IUserProfileRepository userProfileRepository,
         IUserService userService,
+        IPostRepository postRepository,
+        ICommentRepository commentRepository,
         IUnitOfWork unitOfWork)
     {
         _notificationRepository = notificationRepository;
@@ -36,6 +43,8 @@ public class NotificationService : INotificationService
         _realtimeNotificationSender = realtimeNotificationSender;
         _userProfileRepository = userProfileRepository;
         _userService = userService;
+        _postRepository = postRepository;
+        _commentRepository = commentRepository;
         _unitOfWork = unitOfWork;
         _logger = logger;
     }
@@ -115,5 +124,88 @@ public class NotificationService : INotificationService
             "NewSubscriber",
             payload,
             ct);
+    }
+
+    public async Task NotifyCommentCreatedAsync(
+        int postId,
+        int commentId,
+        int actorUserId,
+        int? parentCommentId,
+        string content,
+        CancellationToken ct)
+    {
+        var post = await _postRepository.GetByIdAsync(postId, ct);
+        if (post == null)
+        {
+            _logger.LogWarning("Cannot create comment notifications: post {PostId} was not found.", postId);
+            return;
+        }
+
+        var actor = await _userService.GetByIdAsync(actorUserId, ct);
+        var payload = new
+        {
+            postId,
+            commentId,
+            parentCommentId,
+            actorUserId,
+            actorUserName = actor.UserName,
+            actorAvatarUrl = actor.AvatarUrl
+        };
+
+        var notifiedUserIds = new HashSet<int>();
+        var pendingNotifications = new List<(int UserId, NotificationType Type, string EventName)>();
+
+        foreach (var userName in MentionParser.ExtractUserNames(content))
+        {
+            var mentionedUser = await _userService.GetUserByUserNameAsync(userName, ct);
+            if (mentionedUser == null || mentionedUser.Id == actorUserId)
+            {
+                continue;
+            }
+
+            if (notifiedUserIds.Add(mentionedUser.Id))
+            {
+                pendingNotifications.Add((mentionedUser.Id, NotificationType.Mention, "Mention"));
+            }
+        }
+
+        if (parentCommentId.HasValue)
+        {
+            var parentComment = await _commentRepository.GetByIdAsync(parentCommentId.Value, ct);
+            if (parentComment != null &&
+                parentComment.AuthorId != actorUserId &&
+                notifiedUserIds.Add(parentComment.AuthorId))
+            {
+                pendingNotifications.Add((parentComment.AuthorId, NotificationType.ReplyToComment, "ReplyToComment"));
+            }
+        }
+        else if (post.AuthorId != actorUserId && notifiedUserIds.Add(post.AuthorId))
+        {
+            pendingNotifications.Add((post.AuthorId, NotificationType.CommentOnPost, "CommentOnPost"));
+        }
+
+        if (pendingNotifications.Count == 0)
+        {
+            return;
+        }
+
+        var serializedPayload = JsonSerializer.Serialize(payload);
+        var notifications = pendingNotifications
+            .Select(item => new Notification(item.UserId, item.Type, serializedPayload))
+            .ToList();
+
+        await _notificationRepository.AddRangeAsync(notifications, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        foreach (var item in pendingNotifications)
+        {
+            await _realtimeNotificationSender.SendAsync(item.UserId, item.EventName, payload, ct);
+        }
+
+        _logger.LogInformation(
+            "Created {Count} comment notifications for comment {CommentId} on post {PostId}.",
+            pendingNotifications.Count,
+            commentId,
+            postId);
     }
 }

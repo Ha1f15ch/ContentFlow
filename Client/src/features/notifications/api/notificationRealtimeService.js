@@ -27,6 +27,9 @@ export async function startNotificationConnection({ onNotification } = {}) {
 
   connection.on("NewSubscriber", handleNotification("NewSubscriber"));
   connection.on("PostPublished", handleNotification("PostPublished"));
+  connection.on("CommentOnPost", handleNotification("CommentOnPost"));
+  connection.on("ReplyToComment", handleNotification("ReplyToComment"));
+  connection.on("Mention", handleNotification("Mention"));
 
   await connection.start();
   return connection;

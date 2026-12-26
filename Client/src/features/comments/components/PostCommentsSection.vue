@@ -15,13 +15,14 @@
             Добавить комментарий
           </label>
 
-          <textarea
+          <MentionTextarea
             id="new-comment"
             v-model="newCommentText"
-            class="comment-textarea"
-            rows="4"
-            maxlength="2000"
-            placeholder="Напишите комментарий..."
+            textarea-class="comment-textarea"
+            :post-id="postId"
+            :rows="4"
+            :maxlength="2000"
+            placeholder="Напишите комментарий... Можно упомянуть участника обсуждения через @"
           />
 
           <div v-if="hasCommentText" class="comment-actions">
@@ -60,6 +61,8 @@
             :is-authenticated="isAuthenticated"
             :pending-comment-id="pendingReactionCommentId"
             :submitting-reply-to-id="submittingReplyToId"
+            :highlighted-comment-id="highlightedCommentId"
+            :post-id="postId"
             @set-reaction="setCommentReaction"
             @remove-reaction="removeCommentReaction"
             @request-auth="openLoginModal"
@@ -72,16 +75,18 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted } from "vue";
+import { computed, nextTick, ref, watch, onMounted } from "vue";
 import { commentService } from "@/features/comments/api/commentService";
 import { reactionService } from "@/features/reactions/api/reactionService";
 import { useModalStore } from "@/shared/stores/modalStore";
 import CommentThreadItemComponent from "@/features/comments/components/CommentThreadItem.vue";
+import MentionTextarea from "@/features/comments/components/MentionTextarea.vue";
 
 const props = defineProps({
   postId: { type: Number, required: true },
   isAuthenticated: { type: Boolean, default: false },
   initialCount: { type: Number, default: 0 },
+  targetCommentId: { type: Number, default: null },
 });
 
 const comments = ref([]);
@@ -92,6 +97,7 @@ const error = ref("");
 const newCommentText = ref("");
 const pendingReactionCommentId = ref(null);
 const submittingReplyToId = ref(null);
+const highlightedCommentId = ref(null);
 const modalStore = useModalStore();
 
 const hasCommentText = computed(() => newCommentText.value.trim().length > 0);
@@ -121,6 +127,20 @@ async function loadComments() {
   } finally {
     loading.value = false;
   }
+
+  await scrollToTargetComment();
+}
+
+async function scrollToTargetComment() {
+  if (!props.targetCommentId) return;
+
+  highlightedCommentId.value = props.targetCommentId;
+  await nextTick();
+
+  const target = document.getElementById(`comment-${props.targetCommentId}`);
+  if (!target) return;
+
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 onMounted(() => {
@@ -242,13 +262,14 @@ async function removeCommentReaction(commentId) {
 }
 
 watch(
-  () => props.postId,
+  () => [props.postId, props.targetCommentId],
   () => {
     comments.value = [];
     loaded.value = false;
     loading.value = false;
     submitting.value = false;
     submittingReplyToId.value = null;
+    highlightedCommentId.value = null;
     error.value = "";
     newCommentText.value = "";
     loadComments();
@@ -300,7 +321,7 @@ watch(
   font-weight: 600;
 }
 
-.comment-textarea {
+:deep(.comment-textarea) {
   width: 100%;
   min-height: 110px;
   resize: vertical;
@@ -314,7 +335,7 @@ watch(
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.comment-textarea:focus {
+:deep(.comment-textarea:focus) {
   border-color: var(--btn-primary-bg);
   box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.12);
 }

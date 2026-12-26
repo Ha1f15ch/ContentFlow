@@ -12,4 +12,12 @@ public interface INotificationService
     Task NotifyPostPublishedAsync(int postId, int authorProfileId, CancellationToken ct);
     
     Task NotifyUserSubscribedAsync(int followerProfileId, int followingProfileId, CancellationToken ct);
+
+    Task NotifyCommentCreatedAsync(
+        int postId,
+        int commentId,
+        int actorUserId,
+        int? parentCommentId,
+        string content,
+        CancellationToken ct);
 }
