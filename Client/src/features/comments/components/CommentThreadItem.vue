@@ -1,11 +1,13 @@
 <template>
   <article
+    :id="`comment-${comment.id}`"
     class="comment-item"
     :class="{
       'comment-item-root': depth === 0,
       'comment-item-nested': depth > 0,
       'comment-item-deep': depth >= MAX_VISUAL_DEPTH,
       'comment-item-deleted': comment.isDeleted,
+      'comment-item-highlighted': highlightedCommentId === comment.id,
     }"
   >
     <div class="comment-main">
@@ -40,7 +42,10 @@
         class="comment-content"
         :class="{ 'comment-content-deleted': comment.isDeleted }"
       >
-        {{ comment.content }}
+        <template v-for="(part, index) in contentParts" :key="`${comment.id}-${index}`">
+          <span v-if="part.mention" class="comment-mention">{{ part.text }}</span>
+          <template v-else>{{ part.text }}</template>
+        </template>
       </div>
 
       <div class="comment-actions">
@@ -66,12 +71,13 @@
       </div>
 
       <div v-if="isReplying" class="reply-editor">
-        <textarea
+        <MentionTextarea
           v-model="replyText"
-          class="reply-textarea"
-          rows="3"
-          maxlength="2000"
-          :placeholder="`Ответ для ${comment.userName || 'пользователя'}...`"
+          textarea-class="reply-textarea"
+          :post-id="postId"
+          :rows="3"
+          :maxlength="2000"
+          :placeholder="`Ответ для ${comment.userName || 'пользователя'}... Можно упомянуть участника через @`"
         />
 
         <div class="reply-actions">
@@ -99,6 +105,8 @@
         :is-authenticated="isAuthenticated"
         :pending-comment-id="pendingCommentId"
         :submitting-reply-to-id="submittingReplyToId"
+        :highlighted-comment-id="highlightedCommentId"
+        :post-id="postId"
         @set-reaction="emit('set-reaction', $event)"
         @remove-reaction="emit('remove-reaction', $event)"
         @request-auth="emit('request-auth')"
@@ -112,6 +120,8 @@
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import CommentThreadChild from "./CommentThreadItem.vue";
+import MentionTextarea from "@/features/comments/components/MentionTextarea.vue";
+import { splitCommentContent } from "@/features/comments/utils/mentionText";
 import ReactionBar from "@/shared/components/ReactionBar.vue";
 import ReportButton from "@/features/reports/components/ReportButton.vue";
 
@@ -123,6 +133,8 @@ const props = defineProps({
   isAuthenticated: { type: Boolean, default: false },
   pendingCommentId: { type: [Number, String, null], default: null },
   submittingReplyToId: { type: [Number, String, null], default: null },
+  highlightedCommentId: { type: [Number, String, null], default: null },
+  postId: { type: Number, required: true },
 });
 
 const emit = defineEmits(["set-reaction", "remove-reaction", "request-auth", "submit-reply"]);
@@ -131,6 +143,7 @@ const isReplying = ref(false);
 const replyText = ref("");
 
 const canSubmitReply = computed(() => replyText.value.trim().length > 0);
+const contentParts = computed(() => splitCommentContent(props.comment.content));
 
 function toggleReply() {
   isReplying.value = !isReplying.value;
@@ -196,6 +209,17 @@ function formatDate(isoDate) {
 .comment-item-deep.comment-item-nested {
   margin-left: 0;
   padding-left: 0.85rem;
+}
+
+.comment-item-highlighted {
+  outline: 2px solid var(--btn-primary-bg);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.comment-mention {
+  color: var(--btn-primary-bg);
+  font-weight: 600;
 }
 
 .comment-main {
@@ -293,7 +317,7 @@ function formatDate(isoDate) {
   min-width: 0;
 }
 
-.reply-textarea {
+:deep(.reply-textarea) {
   width: 100%;
   box-sizing: border-box;
   min-height: 84px;
@@ -307,7 +331,7 @@ function formatDate(isoDate) {
   outline: none;
 }
 
-.reply-textarea:focus {
+:deep(.reply-textarea:focus) {
   border-color: var(--btn-primary-bg);
   box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.12);
 }

@@ -83,6 +83,9 @@ import {
 const NOTIFICATION_TYPE = {
   NewPost: 1,
   NewSubscriber: 2,
+  CommentOnPost: 3,
+  ReplyToComment: 4,
+  Mention: 5,
 };
 
 const router = useRouter();
@@ -151,6 +154,18 @@ function getNotificationTitle(notification) {
     return "Новый пост";
   }
 
+  if (notification.type === NOTIFICATION_TYPE.CommentOnPost) {
+    return "Новый комментарий";
+  }
+
+  if (notification.type === NOTIFICATION_TYPE.ReplyToComment) {
+    return "Ответ на комментарий";
+  }
+
+  if (notification.type === NOTIFICATION_TYPE.Mention) {
+    return "Вас упомянули";
+  }
+
   return "Уведомление";
 }
 
@@ -165,6 +180,20 @@ function getNotificationText(notification) {
   if (notification.type === NOTIFICATION_TYPE.NewPost) {
     const userName = payload.authorUserName ? `@${payload.authorUserName}` : "Пользователь";
     return `${userName} опубликовал новый пост.`;
+  }
+
+  const actorName = payload.actorUserName ? `@${payload.actorUserName}` : "Пользователь";
+
+  if (notification.type === NOTIFICATION_TYPE.CommentOnPost) {
+    return `${actorName} оставил комментарий под вашим постом.`;
+  }
+
+  if (notification.type === NOTIFICATION_TYPE.ReplyToComment) {
+    return `${actorName} ответил на ваш комментарий.`;
+  }
+
+  if (notification.type === NOTIFICATION_TYPE.Mention) {
+    return `${actorName} упомянул вас в комментарии.`;
   }
 
   return "Открыть уведомление.";
@@ -212,6 +241,24 @@ async function openNotification(notification) {
     await router.push({
       name: "home",
       query: { postId: payload.postId },
+    });
+    return;
+  }
+
+  const isCommentNotification =
+    notification.type === NOTIFICATION_TYPE.CommentOnPost ||
+    notification.type === NOTIFICATION_TYPE.ReplyToComment ||
+    notification.type === NOTIFICATION_TYPE.Mention;
+
+  if (isCommentNotification && payload.postId) {
+    const query = { postId: payload.postId };
+    if (payload.commentId) {
+      query.commentId = payload.commentId;
+    }
+
+    await router.push({
+      name: "home",
+      query,
     });
   }
 }

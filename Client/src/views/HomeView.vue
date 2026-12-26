@@ -33,6 +33,7 @@
     <PostDetailsModal
       v-model="isPostModalOpen"
       :post-id="selectedPostId"
+      :target-comment-id="selectedCommentId"
       :is-authenticated="authStore.isAuthenticated"
       @reaction-updated="applyPostReaction"
     />
@@ -85,12 +86,21 @@ const selectedPostId = computed(() => {
   return Number.isNaN(id) ? null : id;
 });
 
+const selectedCommentId = computed(() => {
+  const raw = route.query.commentId;
+  if (!raw) return null;
+
+  const id = Number(raw);
+  return Number.isNaN(id) ? null : id;
+});
+
 const isPostModalOpen = computed({
   get: () => !!selectedPostId.value,
   set: async (value) => {
     if (!value) {
       const nextQuery = { ...route.query };
       delete nextQuery.postId;
+      delete nextQuery.commentId;
 
       await router.push({
         path: route.path,
@@ -101,12 +111,15 @@ const isPostModalOpen = computed({
 });
 
 const openPost = async (id) => {
+  const nextQuery = {
+    ...route.query,
+    postId: id,
+  };
+  delete nextQuery.commentId;
+
   await router.push({
     path: route.path,
-    query: {
-      ...route.query,
-      postId: id,
-    },
+    query: nextQuery,
   });
 };
 

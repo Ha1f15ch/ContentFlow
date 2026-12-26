@@ -308,13 +308,15 @@ public class UserService : IUserService
     {
         _logger.LogDebug("Start search user by part userName {partString}", partUserName);
 
-        if (string.IsNullOrWhiteSpace(partUserName))
+        var normalizedPart = partUserName?.Trim() ?? string.Empty;
+        var usersQuery = _userManager.Users.Where(u => !u.IsBlocked);
+
+        if (!string.IsNullOrWhiteSpace(normalizedPart))
         {
-            return new List<UserDto>();
+            usersQuery = usersQuery.Where(u => u.UserName!.Contains(normalizedPart));
         }
 
-        var users = await _userManager.Users
-            .Where(u => u.UserName!.Contains(partUserName))
+        var users = await usersQuery
             .OrderBy(u => u.UserName)
             .Take(limit)
             .Select(u => new UserDto(
