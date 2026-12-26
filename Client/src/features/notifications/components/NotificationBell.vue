@@ -74,6 +74,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/features/auth/stores/authStore";
+import { useProfileRoute } from "@/features/userProfile/composables/useProfileRoute";
 import { notificationService } from "@/features/notifications/api/notificationService";
 import {
   startNotificationConnection,
@@ -90,6 +91,7 @@ const NOTIFICATION_TYPE = {
 
 const router = useRouter();
 const authStore = useAuthStore();
+const { profileRoute } = useProfileRoute();
 const rootRef = ref(null);
 const unreadCount = ref(0);
 const notifications = ref([]);
@@ -230,10 +232,7 @@ async function openNotification(notification) {
   const payload = notification.payload ?? {};
 
   if (notification.type === NOTIFICATION_TYPE.NewSubscriber && payload.followerProfileId) {
-    await router.push({
-      name: "userProfile",
-      params: { profileId: payload.followerProfileId },
-    });
+    await router.push(profileRoute(payload.followerProfileId));
     return;
   }
 

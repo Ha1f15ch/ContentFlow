@@ -23,7 +23,7 @@
           <RouterLink
             v-if="post.authorProfileId"
             class="author-link"
-            :to="{ name: 'userProfile', params: { profileId: post.authorProfileId } }"
+            :to="profileRoute(post.authorProfileId)"
             @click.stop
           >
             {{ post.authorName ?? "-" }}
@@ -63,6 +63,7 @@
 import { ref } from "vue";
 import { reactionService } from "@/features/reactions/api/reactionService";
 import { useModalStore } from "@/shared/stores/modalStore";
+import { useProfileRoute } from "@/features/userProfile/composables/useProfileRoute";
 import ReactionBar from "@/shared/components/ReactionBar.vue";
 import ReportButton from "@/features/reports/components/ReportButton.vue";
 
@@ -73,6 +74,7 @@ defineProps({
 
 const emit = defineEmits(["open", "reaction-updated"]);
 const modalStore = useModalStore();
+const { profileRoute } = useProfileRoute();
 const pendingPostId = ref(null);
 
 function openLoginModal() {

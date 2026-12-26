@@ -15,7 +15,7 @@
         <RouterLink
           v-if="comment.authorProfileId"
           class="comment-author author-link"
-          :to="{ name: 'userProfile', params: { profileId: comment.authorProfileId } }"
+          :to="profileRoute(comment.authorProfileId)"
           @click.stop
         >
           {{ comment.userName || "Пользователь" }}
@@ -124,6 +124,7 @@ import MentionTextarea from "@/features/comments/components/MentionTextarea.vue"
 import { splitCommentContent } from "@/features/comments/utils/mentionText";
 import ReactionBar from "@/shared/components/ReactionBar.vue";
 import ReportButton from "@/features/reports/components/ReportButton.vue";
+import { useProfileRoute } from "@/features/userProfile/composables/useProfileRoute";
 
 const MAX_VISUAL_DEPTH = 4;
 
@@ -138,6 +139,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["set-reaction", "remove-reaction", "request-auth", "submit-reply"]);
+const { profileRoute } = useProfileRoute();
 
 const isReplying = ref(false);
 const replyText = ref("");

@@ -88,6 +88,14 @@ router.beforeEach(async (to, from, next) => {
     return;
   }
 
+  if (to.name === 'userProfile' && authStore.user?.id != null) {
+    const profileId = Number(to.params.profileId);
+    if (profileId === Number(authStore.user.id)) {
+      next({ name: 'myProfile' });
+      return;
+    }
+  }
+
   next();
 });
 

@@ -1,233 +1,219 @@
 <template>
-    <div class="profile-page">
-        <div v-if="loading" class="profile-state">
-            <p>Загрузка профиля...</p>
-        </div>
-
-        <div v-else-if="error" class="profile-state error">
-            {{ error }}
-        </div>
-
-        <div v-else-if="profile" class="profile-card">
-            <ProfileHeader
-                :profile="profile"
-                :avatar-url="resolvedAvatarUrl"
-                avatar-clickable
-                fallback-clickable
-                @avatar-click="openAvatarPreview"
-                @fallback-click="triggerAvatarUpload"
-            >
-                <template #avatar-actions>
-                    <div class="avatar-actions">
-                        <button
-                            class="action-btn primary"
-                            type="button"
-                            @click="triggerAvatarUpload"
-                            :disabled="avatarUploading"
-                        >
-                            {{ avatarUploading ? "Загрузка..." : "Загрузить аватар" }}
-                        </button>
-
-                        <button
-                            v-if="resolvedAvatarUrl"
-                            class="action-btn secondary"
-                            type="button"
-                            @click="openAvatarPreview"
-                        >
-                            Посмотреть
-                        </button>
-                    </div>
-                        
-                    <input
-                        ref="avatarInput"
-                        type="file"
-                        accept="image/png,image/jpeg,image/gif,image/webp"
-                        class="hidden-file-input"
-                        @change="onAvatarSelected"
-                    />
-            
-                    <div v-if="avatarError" class="avatar-error">
-                        {{ avatarError }}
-                    </div>
-                </template>
-            </ProfileHeader>
-        
-            <div class="tabs">
-                <button
-                    class="tab-btn"
-                    :class="{ active: activeTab === 'personal' }"
-                    @click="activeTab = 'personal'"
-                >
-                    Персональная информация
-                </button>
-        
-                <button
-                    class="tab-btn"
-                    :class="{ active: activeTab === 'subscriptions' }"
-                    @click="activeTab = 'subscriptions'"
-                >
-                    Подписки
-                </button>
-            </div>
-        
-            <div class="tab-content">
-                <ProfilePersonalInfo
-                    v-if="activeTab === 'personal' && profile"
-                    :profile="profile"
-                    @updated="handleProfileUpdated"
-                />
-        
-                <ProfileSubscriptions
-                    v-else-if="activeTab === 'subscriptions' && profile"
-                    :subscription-info="profile.subscriptionInfo"
-                    :followers="followers"
-                    :following="following"
-                    :subscriptions-loading="subscriptionsLoading"
-                />
-            </div>
-        
-            <div v-if="showAvatarPreview" class="avatar-modal" @click.self="closeAvatarPreview">
-                <div class="avatar-modal-content">
-                    <img :src="resolvedAvatarUrl" alt="Аватар пользователя" class="avatar-preview-image" />
-                    <button class="action-btn primary" type="button" @click="closeAvatarPreview">
-                        Закрыть
-                    </button>
-                </div>
-            </div>
-        </div>
+  <div class="profile-page">
+    <div v-if="loading" class="profile-state">
+      Загрузка профиля...
     </div>
+
+    <div v-else-if="error" class="profile-state error">
+      {{ error }}
+    </div>
+
+    <div v-else-if="profile" class="profile-card">
+      <ProfileHeader
+        :profile="profile"
+        :avatar-url="resolvedAvatarUrl"
+        avatar-clickable
+        fallback-clickable
+        @avatar-click="openAvatarPreview"
+        @fallback-click="triggerAvatarUpload"
+      >
+        <template #avatar-actions>
+          <div class="avatar-actions">
+            <button
+              class="action-btn primary"
+              type="button"
+              :disabled="avatarUploading"
+              @click="triggerAvatarUpload"
+            >
+              {{ avatarUploading ? "Загрузка..." : "Загрузить аватар" }}
+            </button>
+
+            <button
+              v-if="resolvedAvatarUrl"
+              class="action-btn secondary"
+              type="button"
+              @click="openAvatarPreview"
+            >
+              Посмотреть
+            </button>
+          </div>
+
+          <input
+            ref="avatarInput"
+            type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp"
+            class="hidden-file-input"
+            @change="onAvatarSelected"
+          />
+
+          <div v-if="avatarError" class="avatar-error">
+            {{ avatarError }}
+          </div>
+        </template>
+      </ProfileHeader>
+
+      <div class="tabs">
+        <button
+          class="tab-btn"
+          :class="{ active: activeTab === 'personal' }"
+          type="button"
+          @click="activeTab = 'personal'"
+        >
+          Персональная информация
+        </button>
+
+        <button
+          class="tab-btn"
+          :class="{ active: activeTab === 'subscriptions' }"
+          type="button"
+          @click="activeTab = 'subscriptions'"
+        >
+          Подписки
+        </button>
+      </div>
+
+      <div class="tab-content">
+        <ProfilePersonalInfo
+          v-if="activeTab === 'personal'"
+          :profile="profile"
+          @updated="handleProfileUpdated"
+        />
+
+        <ProfileSubscriptions
+          v-else
+          :subscription-info="profile.subscriptionInfo"
+          :followers="followers"
+          :following="following"
+          :subscriptions-loading="subscriptionsLoading"
+        />
+      </div>
+
+      <div v-if="showAvatarPreview" class="avatar-modal" @click.self="closeAvatarPreview">
+        <div class="avatar-modal-content">
+          <img :src="resolvedAvatarUrl" alt="Аватар пользователя" class="avatar-preview-image" />
+          <button class="action-btn primary" type="button" @click="closeAvatarPreview">
+            Закрыть
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup>
-    import { computed, onMounted, ref } from "vue";
-    import { useRouter } from "vue-router";
-    import { userProfileService } from "@/features/userProfile/api/userProfileService";
-    import ProfileHeader from "@/features/userProfile/components/ProfileHeader.vue";
-    import ProfilePersonalInfo from "@/features/userProfile/components/ProfilePersonalInfo.vue";
-    import ProfileSubscriptions from "@/features/userProfile/components/ProfileSubscriptions.vue";
-    import { useAuthStore } from "@/features/auth/stores/authStore";
+import { computed, onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
+import { userProfileService } from "@/features/userProfile/api/userProfileService";
+import { resolveAvatarUrl } from "@/features/userProfile/utils/subscriptionList";
+import ProfileHeader from "@/features/userProfile/components/ProfileHeader.vue";
+import ProfilePersonalInfo from "@/features/userProfile/components/ProfilePersonalInfo.vue";
+import ProfileSubscriptions from "@/features/userProfile/components/ProfileSubscriptions.vue";
+import { useAuthStore } from "@/features/auth/stores/authStore";
 
-    const authStore = useAuthStore();
-    const router = useRouter();
+const authStore = useAuthStore();
+const router = useRouter();
 
-    const loading = ref(true);
-    const subscriptionsLoading = ref(false);
-    const error = ref("");
-    const profile = ref(null);
-    const followers = ref([]);
-    const following = ref([]);
-    const activeTab = ref("personal");
+const loading = ref(true);
+const subscriptionsLoading = ref(false);
+const error = ref("");
+const profile = ref(null);
+const followers = ref([]);
+const following = ref([]);
+const activeTab = ref("personal");
 
-    const avatarInput = ref(null);
-    const avatarUploading = ref(false);
-    const avatarError = ref("");
-    const showAvatarPreview = ref(false);
+const avatarInput = ref(null);
+const avatarUploading = ref(false);
+const avatarError = ref("");
+const showAvatarPreview = ref(false);
 
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
-    const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+const resolvedAvatarUrl = computed(() => resolveAvatarUrl(profile.value?.avatarUrl));
 
-    const resolvedAvatarUrl = computed(() => {
-        const raw = profile.value?.avatarUrl?.trim();
-        if (!raw) return "";
+function handleProfileUpdated(updatedProfile) {
+  profile.value = updatedProfile;
 
-        if (raw.startsWith("http://") || raw.startsWith("https://")) {
-            return raw;
-        }
+  if (authStore.user) {
+    authStore.user = {
+      ...authStore.user,
+      avatarUrl: updatedProfile.avatarUrl,
+      userName: updatedProfile.userName,
+    };
+  }
+}
 
-        return `${API_ORIGIN}${raw}`;
-    });
+function triggerAvatarUpload() {
+  avatarInput.value?.click();
+}
 
-    function handleProfileUpdated(updatedProfile) {
-        profile.value = updatedProfile;
+function openAvatarPreview() {
+  if (!resolvedAvatarUrl.value) return;
+  showAvatarPreview.value = true;
+}
 
-        if (authStore.user) {
-            authStore.user = {
-                ...authStore.user,
-                avatarUrl: updatedProfile.avatarUrl,
-                userName: updatedProfile.userName,
-            };
-        }
+function closeAvatarPreview() {
+  showAvatarPreview.value = false;
+}
+
+async function onAvatarSelected(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  avatarError.value = "";
+
+  try {
+    avatarUploading.value = true;
+    const response = await userProfileService.updateAvatar(file);
+    profile.value = response.data;
+
+    if (authStore.user) {
+      authStore.user = {
+        ...authStore.user,
+        avatarUrl: response.data.avatarUrl,
+      };
     }
+  } catch (err) {
+    console.error("Ошибка загрузки аватара:", err);
+    avatarError.value = err?.response?.data?.message || "Не удалось загрузить аватар.";
+  } finally {
+    avatarUploading.value = false;
 
-    function triggerAvatarUpload() {
-        avatarInput.value?.click();
+    if (avatarInput.value) {
+      avatarInput.value.value = "";
     }
+  }
+}
 
-    function openAvatarPreview() {
-        if (!resolvedAvatarUrl.value) return;
-        showAvatarPreview.value = true;
-    }
+onMounted(async () => {
+  if (!authStore.isAuthenticated) {
+    router.replace("/login");
+    return;
+  }
 
-    function closeAvatarPreview() {
-        showAvatarPreview.value = false;
-    }
+  loading.value = true;
+  error.value = "";
 
-    async function onAvatarSelected(event) {
-        const file = event.target.files?.[0];
-        if (!file) return;
+  try {
+    const profileResponse = await userProfileService.getMe();
+    profile.value = profileResponse.data;
+    subscriptionsLoading.value = true;
 
-        avatarError.value = "";
+    const [followersResp, followingResp] = await Promise.all([
+      userProfileService.getMyFollowers(),
+      userProfileService.getMyFollowing(),
+    ]);
 
-        try {
-            avatarUploading.value = true;
-            
-            const response = await userProfileService.updateAvatar(file);
-            profile.value = response.data;
-
-            if (authStore.user) {
-            authStore.user = {
-                ...authStore.user,
-                avatarUrl: response.data.avatarUrl,
-            };
-        }
-        } catch (err) {
-            console.error("Ошибка загрузки аватара:", err);
-            avatarError.value = err?.response?.data?.message || "Не удалось загрузить аватар.";
-        } finally {
-            avatarUploading.value = false;
-
-            if (avatarInput.value) {
-                avatarInput.value.value = "";
-            }
-        }
-    }
-
-    onMounted(async () => {
-        if (!authStore.isAuthenticated) {
-            router.replace("/login");
-            return;
-        }
-
-        loading.value = true;
-        error.value = "";
-
-        try {
-            const profileResponse = await userProfileService.getMe();
-            profile.value = profileResponse.data;
-
-            subscriptionsLoading.value = true;
-
-            const [followersResp, followingResp] = await Promise.all([
-                userProfileService.getMyFollowers(),
-                userProfileService.getMyFollowing(),
-            ]);
-
-            followers.value = Array.isArray(followersResp.data) ? followersResp.data : [];
-            following.value = Array.isArray(followingResp.data) ? followingResp.data : [];
-
-        } catch (err) {
-            console.error("Ошибка при загрузке профиля:", err);
-            error.value = "Не удалось загрузить профиль. Пожалуйста, попробуйте позже.";
-        } finally {
-            loading.value = false;
-            subscriptionsLoading.value = false;
-        }
-    });
-
+    followers.value = Array.isArray(followersResp.data) ? followersResp.data : [];
+    following.value = Array.isArray(followingResp.data) ? followingResp.data : [];
+  } catch (err) {
+    console.error("Ошибка при загрузке профиля:", err);
+    error.value = "Не удалось загрузить профиль. Пожалуйста, попробуйте позже.";
+  } finally {
+    loading.value = false;
+    subscriptionsLoading.value = false;
+  }
+});
 </script>
 
 <style scoped>
-
 .profile-page {
   max-width: 980px;
   margin: 0 auto;
@@ -312,8 +298,8 @@
 }
 
 .tab-btn.active {
-  border-color: #4ea1ff;
-  box-shadow: inset 0 0 0 1px #4ea1ff;
+  border-color: var(--btn-primary-bg);
+  box-shadow: inset 0 0 0 1px var(--btn-primary-bg);
 }
 
 .tab-content {
@@ -348,5 +334,4 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
-
 </style>

@@ -15,7 +15,6 @@
       >
         <template #actions>
           <button
-            v-if="!isOwnProfile"
             class="action-btn"
             :class="{ primary: !isSubscribed, secondary: isSubscribed }"
             type="button"
@@ -23,15 +22,6 @@
             @click="toggleSubscription"
           >
             {{ subscriptionButtonText }}
-          </button>
-
-          <button
-            v-else
-            class="action-btn secondary"
-            type="button"
-            @click="router.push('/me')"
-          >
-            Мой профиль
           </button>
         </template>
 
@@ -43,6 +33,11 @@
       </ProfileHeader>
 
       <ProfileInfoGrid :profile="profile" />
+
+      <ProfileFollowingPanel
+        :following="following"
+        :loading="followingLoading"
+      />
     </section>
   </div>
 </template>
@@ -53,45 +48,31 @@ import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/features/auth/stores/authStore";
 import { userProfileService } from "@/features/userProfile/api/userProfileService";
 import { subscriptionService } from "@/features/userProfile/api/subscriptionService";
+import { resolveAvatarUrl } from "@/features/userProfile/utils/subscriptionList";
 import ProfileHeader from "@/features/userProfile/components/ProfileHeader.vue";
 import ProfileInfoGrid from "@/features/userProfile/components/ProfileInfoGrid.vue";
+import ProfileFollowingPanel from "@/features/userProfile/components/ProfileFollowingPanel.vue";
 
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 
 const loading = ref(true);
+const followingLoading = ref(false);
 const error = ref("");
 const profile = ref(null);
+const following = ref([]);
 const subscriptionSaving = ref(false);
 const subscriptionError = ref("");
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8080/api";
-const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
 const profileId = computed(() => {
   const id = Number(route.params.profileId);
   return Number.isNaN(id) ? null : id;
 });
 
-const resolvedAvatarUrl = computed(() => {
-  const raw = profile.value?.avatarUrl?.trim();
-  if (!raw) return "";
+const resolvedAvatarUrl = computed(() => resolveAvatarUrl(profile.value?.avatarUrl));
 
-  if (raw.startsWith("http://") || raw.startsWith("https://")) {
-    return raw;
-  }
-
-  return `${API_ORIGIN}${raw}`;
-});
-
-const isOwnProfile = computed(() => {
-  return authStore.user?.id === profile.value?.id;
-});
-
-const isSubscribed = computed(() => {
-  return profile.value?.subscriptionInfo?.isActive === true;
-});
+const isSubscribed = computed(() => profile.value?.subscriptionInfo?.isActive === true);
 
 const subscriptionButtonText = computed(() => {
   if (subscriptionSaving.value) {
@@ -114,23 +95,40 @@ async function loadProfile() {
   }
 
   loading.value = true;
+  followingLoading.value = true;
   error.value = "";
   subscriptionError.value = "";
+  following.value = [];
 
   try {
     await authStore.bootstrap();
-    const response = await userProfileService.getById(profileId.value);
-    profile.value = response.data;
+
+    if (authStore.user?.id === profileId.value) {
+      await router.replace({ name: "myProfile" });
+      return;
+    }
+
+    const profileResponse = await userProfileService.getById(profileId.value);
+    profile.value = profileResponse.data;
+
+    try {
+      const followingResponse = await userProfileService.getFollowing(profileId.value);
+      following.value = Array.isArray(followingResponse.data) ? followingResponse.data : [];
+    } catch (followingErr) {
+      console.error("Ошибка загрузки подписок:", followingErr);
+      following.value = [];
+    }
   } catch (err) {
     console.error("Ошибка загрузки профиля:", err);
     error.value = err?.response?.data?.message || "Не удалось загрузить профиль.";
   } finally {
     loading.value = false;
+    followingLoading.value = false;
   }
 }
 
 async function toggleSubscription() {
-  if (!profile.value || isOwnProfile.value || subscriptionSaving.value) return;
+  if (!profile.value || subscriptionSaving.value) return;
 
   subscriptionSaving.value = true;
   subscriptionError.value = "";
@@ -224,5 +222,4 @@ watch(
   opacity: 0.6;
   cursor: not-allowed;
 }
-
 </style>

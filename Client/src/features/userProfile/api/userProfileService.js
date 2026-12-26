@@ -9,6 +9,10 @@ export const userProfileService = {
     return apiClient.get(`/userprofile/${profileId}`);
   },
 
+  getFollowing(profileId) {
+    return apiClient.get(`/userprofile/${profileId}/following`);
+  },
+
   updateMe(profileData) {
     return apiClient.put("/userprofile", profileData);
   },

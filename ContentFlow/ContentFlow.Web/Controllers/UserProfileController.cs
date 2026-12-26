@@ -72,6 +72,31 @@ public class UserProfileController : ControllerBase
         }
     }
 
+    [HttpGet("{userProfileId:int}/following")]
+    public async Task<IActionResult> GetUserFollowingAsync(int userProfileId)
+    {
+        var requesterUserId = User.GetAuthenticatedUserId();
+
+        try
+        {
+            var result = await _mediator.Send(new GetUserFollowingQuery(requesterUserId, userProfileId));
+            return Ok(result);
+        }
+        catch (NotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized(new { message = $"Access denied to profile for user ID: {userProfileId}" });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to fetch following list for profile ID: {UserProfileId}", userProfileId);
+            return StatusCode(500, new { message = "Internal server error." });
+        }
+    }
+
     /// <summary>
     /// Обновить свой профиль
     /// </summary>
