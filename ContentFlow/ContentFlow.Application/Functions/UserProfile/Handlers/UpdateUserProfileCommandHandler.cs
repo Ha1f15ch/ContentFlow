@@ -4,7 +4,7 @@ using ContentFlow.Application.Interfaces.Common;
 using ContentFlow.Application.Interfaces.UserProfile;
 using ContentFlow.Application.Interfaces.Users;
 using ContentFlow.Domain.Enums;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.UserProfile.Handlers;

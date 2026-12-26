@@ -1,4 +1,4 @@
-﻿using MediatR;
+﻿using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.Subscriptions.Commands;
 

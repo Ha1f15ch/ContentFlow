@@ -1,5 +1,5 @@
 ﻿using System.Diagnostics;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Common.Behaviors;

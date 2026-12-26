@@ -6,7 +6,7 @@ using ContentFlow.Application.Interfaces.Posts;
 using ContentFlow.Application.Interfaces.UserProfile;
 using ContentFlow.Application.Interfaces.Users;
 using ContentFlow.Domain.Exceptions;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.Comments.Handlers;

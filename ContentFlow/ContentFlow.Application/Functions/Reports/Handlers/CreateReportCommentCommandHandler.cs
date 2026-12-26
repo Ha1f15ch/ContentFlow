@@ -1,6 +1,6 @@
 using ContentFlow.Application.Functions.Reports.Commands;
 using ContentFlow.Application.Interfaces.Report;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.Reports.Handlers;
 

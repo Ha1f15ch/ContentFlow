@@ -1,5 +1,5 @@
 ﻿using ContentFlow.Application.Common;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.Auth.Commands;
 

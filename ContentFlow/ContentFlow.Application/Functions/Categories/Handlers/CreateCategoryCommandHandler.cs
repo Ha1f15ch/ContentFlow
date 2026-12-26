@@ -2,7 +2,7 @@
 using ContentFlow.Application.Interfaces.Category;
 using ContentFlow.Application.Interfaces.Common;
 using ContentFlow.Domain.Entities;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.Categories.Handlers;

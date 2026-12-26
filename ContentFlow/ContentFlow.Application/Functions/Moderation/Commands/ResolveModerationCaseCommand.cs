@@ -1,5 +1,5 @@
 using ContentFlow.Domain.Enums;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.Moderation.Commands;
 

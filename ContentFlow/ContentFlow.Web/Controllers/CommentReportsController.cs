@@ -2,7 +2,7 @@ using ContentFlow.Application.DTOs.ReportDTOs;
 using ContentFlow.Application.Exceptions;
 using ContentFlow.Application.Functions.Reports.Commands;
 using ContentFlow.Application.Security;
-using MediatR;
+using LazyAlexator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

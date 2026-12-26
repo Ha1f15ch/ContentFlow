@@ -142,7 +142,7 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Add Application (CQRS, MediatR, Validators)
+// Add Application (CQRS, LazyAlexator, Validators)
 builder.Services.AddApplication();
 
 // Add Infrastructure (DbContext, Identity, Repositories, Email, Mappings)

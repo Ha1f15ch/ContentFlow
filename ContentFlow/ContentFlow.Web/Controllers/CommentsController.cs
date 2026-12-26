@@ -4,7 +4,7 @@ using ContentFlow.Application.Functions.Comments.Commands;
 using ContentFlow.Application.Functions.Comments.Queries;
 using ContentFlow.Application.Security;
 using ContentFlow.Domain.Exceptions;
-using MediatR;
+using LazyAlexator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

@@ -1,6 +1,6 @@
 ﻿using ContentFlow.Application.DTOs.ReactionDTOs;
 using ContentFlow.Domain.Enums;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.Reactions.Reactions.Comment.Commands;
 

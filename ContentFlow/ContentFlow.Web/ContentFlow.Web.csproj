@@ -26,6 +26,7 @@
     <ItemGroup>
       <ProjectReference Include="..\ContentFlow.Application\ContentFlow.Application.csproj" />
       <ProjectReference Include="..\ContentFlow.Infrastructure\ContentFlow.Infrastructure.csproj" />
+      <ProjectReference Include="..\LazyAlexator\LazyAlexator.csproj" />
     </ItemGroup>
 
     <ItemGroup>

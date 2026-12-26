@@ -1,7 +1,7 @@
 ﻿using ContentFlow.Application.DTOs;
 using ContentFlow.Application.Functions.Categories.Queries;
 using ContentFlow.Application.Interfaces.Category;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.Categories.Handlers;

@@ -2,7 +2,7 @@
 using ContentFlow.Application.DTOs;
 using ContentFlow.Application.Functions.Tags.Queries;
 using ContentFlow.Application.Interfaces.Tag;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.Tags.Handlers;

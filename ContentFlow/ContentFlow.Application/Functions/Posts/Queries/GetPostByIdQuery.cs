@@ -1,5 +1,5 @@
 ﻿using ContentFlow.Application.DTOs;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.Posts.Queries;
 

@@ -1,5 +1,5 @@
 ﻿using ContentFlow.Application.DTOs.UserProfileDTOs;
-using MediatR;
+using LazyAlexator;
 using Microsoft.AspNetCore.Http;
 
 namespace ContentFlow.Application.Functions.UserProfile.Commands;

@@ -2,7 +2,7 @@
 using ContentFlow.Application.Functions.Subscriptions.Queries;
 using ContentFlow.Application.Functions.UserProfile.Commands;
 using ContentFlow.Application.Functions.UserProfile.Queries;
-using MediatR;
+using LazyAlexator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ContentFlow.Application.Security;

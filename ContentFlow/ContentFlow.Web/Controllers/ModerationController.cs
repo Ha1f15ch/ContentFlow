@@ -3,7 +3,7 @@ using ContentFlow.Application.Exceptions;
 using ContentFlow.Application.Functions.Moderation.Commands;
 using ContentFlow.Application.Functions.Moderation.Queries;
 using ContentFlow.Application.Security;
-using MediatR;
+using LazyAlexator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
