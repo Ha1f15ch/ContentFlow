@@ -4,7 +4,7 @@ using ContentFlow.Application.Interfaces.Common;
 using ContentFlow.Application.Interfaces.Posts;
 using ContentFlow.Application.Interfaces.Users;
 using ContentFlow.Application.Exceptions;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.Posts.Handlers;

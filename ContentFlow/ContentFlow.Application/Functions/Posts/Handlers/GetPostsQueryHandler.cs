@@ -5,7 +5,7 @@ using ContentFlow.Application.Functions.Posts.Queries;
 using ContentFlow.Application.Interfaces.Posts;
 using ContentFlow.Application.Interfaces.UserProfile;
 using ContentFlow.Application.Interfaces.Users;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.Posts.Handlers;

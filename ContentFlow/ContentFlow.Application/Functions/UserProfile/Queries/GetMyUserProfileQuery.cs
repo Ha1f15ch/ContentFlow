@@ -1,5 +1,5 @@
 ﻿using ContentFlow.Application.DTOs.UserProfileDTOs;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.UserProfile.Queries;
 

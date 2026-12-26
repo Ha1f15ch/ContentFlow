@@ -1,5 +1,5 @@
 ﻿using ContentFlow.Application.Interfaces.Notification;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.Posts.Events;

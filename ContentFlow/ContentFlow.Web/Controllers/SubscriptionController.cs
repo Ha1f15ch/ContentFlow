@@ -2,7 +2,7 @@
 using ContentFlow.Application.Functions.Subscriptions.Commands;
 using ContentFlow.Application.Security;
 using ContentFlow.Domain.Exceptions;
-using MediatR;
+using LazyAlexator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

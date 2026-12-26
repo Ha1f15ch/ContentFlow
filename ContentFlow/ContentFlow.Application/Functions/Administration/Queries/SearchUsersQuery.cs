@@ -1,6 +1,6 @@
 ﻿using ContentFlow.Application.Common;
 using ContentFlow.Application.DTOs;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.Administration.Queries;
 

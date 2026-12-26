@@ -10,6 +10,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ContentFlow.Infrastructure"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ContentFlow.Domain.Tests", "Tests\ContentFlow.Domain.Tests\ContentFlow.Domain.Tests.csproj", "{15FD9263-85E5-4A88-A256-5FB4B620914C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LazyAlexator", "LazyAlexator\LazyAlexator.csproj", "{CFFDD44F-5071-43C8-BC25-5AEDC086CEFF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -36,5 +38,9 @@ Global
 		{15FD9263-85E5-4A88-A256-5FB4B620914C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{15FD9263-85E5-4A88-A256-5FB4B620914C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{15FD9263-85E5-4A88-A256-5FB4B620914C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CFFDD44F-5071-43C8-BC25-5AEDC086CEFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CFFDD44F-5071-43C8-BC25-5AEDC086CEFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CFFDD44F-5071-43C8-BC25-5AEDC086CEFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CFFDD44F-5071-43C8-BC25-5AEDC086CEFF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

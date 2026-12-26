@@ -1,7 +1,7 @@
 ﻿using ContentFlow.Application.DTOs.ReactionDTOs;
 using ContentFlow.Application.Functions.Reactions.Reactions.Post.Commands;
 using ContentFlow.Application.Security;
-using MediatR;
+using LazyAlexator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

@@ -1,7 +1,7 @@
 ﻿using System.Security.Claims;
 using ContentFlow.Application.Common;
 using ContentFlow.Application.Functions.Auth.Commands;
-using MediatR;
+using LazyAlexator;
 using Microsoft.AspNetCore.Mvc;
 using Org.BouncyCastle.Ocsp;
 

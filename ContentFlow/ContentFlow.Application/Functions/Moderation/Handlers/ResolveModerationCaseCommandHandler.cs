@@ -3,7 +3,7 @@ using ContentFlow.Application.Functions.Moderation.Commands;
 using ContentFlow.Application.Interfaces.Common;
 using ContentFlow.Application.Interfaces.Moderation;
 using ContentFlow.Application.Interfaces.ModerationCase;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.Moderation.Handlers;

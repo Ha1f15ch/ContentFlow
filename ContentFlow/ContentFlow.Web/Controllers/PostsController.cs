@@ -3,7 +3,7 @@ using ContentFlow.Application.DTOs;
 using ContentFlow.Application.Functions.Posts.Commands;
 using ContentFlow.Application.Functions.Posts.Queries;
 using ContentFlow.Application.Security;
-using MediatR;
+using LazyAlexator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

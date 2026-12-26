@@ -1,5 +1,5 @@
 ﻿using ContentFlow.Application.DTOs.ReactionDTOs;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.Reactions.Reactions.Post.Commands;
 

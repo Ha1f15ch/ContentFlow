@@ -1,7 +1,7 @@
 ﻿using ContentFlow.Application.Common;
 using ContentFlow.Application.DTOs;
 using ContentFlow.Domain.Enums;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.Posts.Queries;
 

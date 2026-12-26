@@ -1,6 +1,6 @@
 ﻿using ContentFlow.Application.DTOs.UserProfileDTOs;
 using ContentFlow.Domain.Enums;
-using MediatR;
+using LazyAlexator;
 
 namespace ContentFlow.Application.Functions.UserProfile.Commands;
 

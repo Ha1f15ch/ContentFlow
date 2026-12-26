@@ -4,7 +4,7 @@ using ContentFlow.Application.Interfaces.Common;
 using ContentFlow.Application.Interfaces.PostReaction;
 using ContentFlow.Domain.Entities;
 using ContentFlow.Domain.Enums;
-using MediatR;
+using LazyAlexator;
 using Microsoft.Extensions.Logging;
 
 namespace ContentFlow.Application.Functions.Reactions.Reactions.Post.Handlers;
