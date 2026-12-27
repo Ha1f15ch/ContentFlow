@@ -54,5 +54,6 @@ public interface ISubscriptionRepository
     /// <param name="ct"></param>
     /// <returns>List of UserProfile Ids</returns>
     public Task<List<int>> GetUserIdsWithActiveNotification(int followingId, CancellationToken ct = default);
-    
+
+    Task<List<int>> GetFollowingAuthorUserIdsAsync(int followerProfileId, CancellationToken ct = default);
 }

@@ -75,6 +75,7 @@
         
           <PostCommentsSection
             v-if="commentsExpanded"
+            ref="commentsSection"
             class="comments-section"
             :post-id="post.id"
             :is-authenticated="isAuthenticated"
@@ -112,7 +113,9 @@ const loading = ref(false);
 const error = ref("");
 const post = ref(null);
 const commentsExpanded = ref(false);
+const commentsSection = ref(null);
 const reactionPending = ref(false);
+let refreshTimer = null;
 
 const close = () => {
   post.value = null;
@@ -162,23 +165,56 @@ async function removePostReaction() {
   }
 }
 
-const loadPost = async () => {
+const loadPost = async ({ silent = false } = {}) => {
   if (!props.modelValue || !props.postId) return;
 
-  loading.value = true;
-  error.value = "";
-  post.value = null;
+  if (!silent) {
+    loading.value = true;
+    error.value = "";
+    post.value = null;
+  }
 
   try {
     const response = await postService.getPostById(props.postId);
     post.value = response.data;
+    emit("reaction-updated", {
+      entityId: response.data.id,
+      likesCount: response.data.likesCount,
+      dislikesCount: response.data.dislikesCount,
+      currentUserReaction: response.data.currentUserReaction,
+    });
   } catch (e) {
-    error.value = "Не удалось загрузить пост.";
+    if (!silent) {
+      error.value = "Не удалось загрузить пост.";
+    }
     console.error(e);
   } finally {
-    loading.value = false;
+    if (!silent) {
+      loading.value = false;
+    }
   }
 };
+
+async function refreshOpenPost() {
+  if (!props.modelValue || !props.postId || document.hidden) return;
+
+  await loadPost({ silent: true });
+  if (commentsExpanded.value) {
+    await commentsSection.value?.refreshComments?.();
+  }
+}
+
+function startRefreshTimer() {
+  stopRefreshTimer();
+  refreshTimer = window.setInterval(refreshOpenPost, 10000);
+}
+
+function stopRefreshTimer() {
+  if (refreshTimer) {
+    window.clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+}
 
 watch(
   () => [props.modelValue, props.postId],
@@ -193,8 +229,18 @@ watch(
 
     commentsExpanded.value = !!props.targetCommentId;
     await loadPost();
+    startRefreshTimer();
   },
   { immediate: true }
+);
+
+watch(
+  () => props.modelValue,
+  (isOpen) => {
+    if (!isOpen) {
+      stopRefreshTimer();
+    }
+  }
 );
 
 watch(
@@ -233,6 +279,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKeydown);
+  stopRefreshTimer();
   document.body.style.overflow = "";
   document.body.style.paddingRight = "";
 });

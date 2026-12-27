@@ -16,6 +16,16 @@ public interface IPostRepository
         CancellationToken ct = default);
     Task<List<Post>> GetPublishedAsync(CancellationToken ct);
     Task<List<Post>> GetByAuthorIdAsync(int authorId, CancellationToken ct);
+    Task<List<PostReadModel>> GetPublishedNewerThanAsync(
+        DateTime createdAt,
+        int postId,
+        IReadOnlyCollection<int> excludePostIds,
+        int? currentUserId = null,
+        CancellationToken ct = default);
+    Task<List<PostStatsDto>> GetStatsByIdsAsync(
+        IReadOnlyCollection<int> postIds,
+        int? currentUserId = null,
+        CancellationToken ct = default);
     Task AddAsync(Post post, CancellationToken ct);
     Task UpdateAsync(Post post, CancellationToken ct);
     Task DeleteAsync(Post post, CancellationToken ct);

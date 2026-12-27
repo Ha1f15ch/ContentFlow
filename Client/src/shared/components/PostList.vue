@@ -5,6 +5,7 @@
         v-for="post in posts"
         :key="post.id"
         class="post-row"
+        :data-post-id="post.id"
         @click="$emit('open', post.id)"
       >
         <div class="post-row-actions">
@@ -48,7 +49,10 @@
             @remove="removeReaction(post.id)"
             @request-auth="openLoginModal"
           />
-          <span class="post-more-link">Читать далее</span>
+          <div class="post-footer-meta">
+            <span class="post-comment-count">💬 {{ post.commentCount ?? 0 }}</span>
+            <span class="post-more-link">Читать далее</span>
+          </div>
         </div>
       </article>
 
@@ -60,22 +64,74 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { reactionService } from "@/features/reactions/api/reactionService";
 import { useModalStore } from "@/shared/stores/modalStore";
 import { useProfileRoute } from "@/features/userProfile/composables/useProfileRoute";
 import ReactionBar from "@/shared/components/ReactionBar.vue";
 import ReportButton from "@/features/reports/components/ReportButton.vue";
 
-defineProps({
+const props = defineProps({
   posts: { type: Array, default: () => [] },
   isAuthenticated: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(["open", "reaction-updated"]);
+const emit = defineEmits(["open", "reaction-updated", "visible-change"]);
 const modalStore = useModalStore();
 const { profileRoute } = useProfileRoute();
 const pendingPostId = ref(null);
+const visiblePostIds = ref([]);
+let observer = null;
+
+function emitVisibleIds() {
+  emit("visible-change", [...visiblePostIds.value]);
+}
+
+function observePosts() {
+  if (!observer) return;
+
+  observer.disconnect();
+  document.querySelectorAll(".post-row[data-post-id]").forEach((element) => {
+    observer.observe(element);
+  });
+}
+
+onMounted(() => {
+  observer = new IntersectionObserver(
+    (entries) => {
+      const nextIds = new Set(visiblePostIds.value);
+
+      entries.forEach((entry) => {
+        const postId = Number(entry.target.dataset.postId);
+        if (!postId) return;
+
+        if (entry.isIntersecting) {
+          nextIds.add(postId);
+        } else {
+          nextIds.delete(postId);
+        }
+      });
+
+      visiblePostIds.value = [...nextIds];
+      emitVisibleIds();
+    },
+    { threshold: 0.35 }
+  );
+
+  observePosts();
+});
+
+watch(
+  () => props.posts.map((post) => post.id).join(","),
+  async () => {
+    await Promise.resolve();
+    observePosts();
+  }
+);
+
+onBeforeUnmount(() => {
+  observer?.disconnect();
+});
 
 function openLoginModal() {
   modalStore.openLoginModal();
@@ -212,6 +268,17 @@ const formatDate = (isoDate) => {
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+.post-footer-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.post-comment-count {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
 }
 
 .post-more-link {

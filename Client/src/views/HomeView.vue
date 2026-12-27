@@ -18,6 +18,7 @@
             :is-authenticated="authStore.isAuthenticated"
             @open="openPost"
             @reaction-updated="applyPostReaction"
+            @visible-change="visiblePostIds = $event"
           />
           <div ref="postsSentinel" class="posts-sentinel" aria-hidden="true"></div>
           <p v-if="isLoadingPosts && posts.length > 0" class="posts-status">
@@ -37,11 +38,22 @@
       :is-authenticated="authStore.isAuthenticated"
       @reaction-updated="applyPostReaction"
     />
+
+    <Teleport to="body">
+      <button
+        v-if="freshPosts.length > 0 && !isPostModalOpen"
+        class="fresh-posts-banner"
+        type="button"
+        @click="applyFreshPosts"
+      >
+        {{ freshPostsBannerText }}
+      </button>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed, watch } from "vue";
+import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "@/features/auth/stores/authStore";
 import { usePostFeedUiStore } from "@/features/post/stores/postFeedUiStore";
@@ -59,6 +71,8 @@ import {
 import { clientLog } from "@/shared/utils/clientLog.js";
 
 const POSTS_PAGE_SIZE = 5;
+const FRESH_POSTS_INTERVAL_MS = 20000;
+const POST_STATS_INTERVAL_MS = 12000;
 
 const router = useRouter();
 const route = useRoute();
@@ -73,10 +87,34 @@ const isLoadingPosts = ref(false);
 const postsPage = ref(0);
 const postsTotalPages = ref(0);
 const postsSentinel = ref(null);
+const visiblePostIds = ref([]);
+const freshPosts = ref([]);
+const freshFollowedCount = ref(0);
+const acknowledgedTopId = ref(null);
+
+let freshPostsTimer = null;
+let postStatsTimer = null;
 
 const viewMode = ref("feed");
 
 const hasMorePosts = computed(() => postsPage.value < postsTotalPages.value);
+
+const canWatchFeedUpdates = computed(() => {
+  return (
+    viewMode.value === "feed" &&
+    !postFeedUiStore.filters.search &&
+    !postFeedUiStore.filters.categoryId &&
+    !postFeedUiStore.filters.createdFrom
+  );
+});
+
+const freshPostsBannerText = computed(() => {
+  if (freshFollowedCount.value > 0) {
+    return "Показать новые посты, сначала от подписок";
+  }
+
+  return "Показать новые посты";
+});
 
 const selectedPostId = computed(() => {
   const raw = route.query.postId;
@@ -180,7 +218,16 @@ async function loadPosts({ reset = false } = {}) {
     const result = response.data ?? {};
     const items = result.items ?? [];
 
-    posts.value = reset ? items : [...posts.value, ...items];
+    if (reset) {
+      posts.value = items;
+      acknowledgedTopId.value = items[0]?.id ?? null;
+      freshPosts.value = [];
+      freshFollowedCount.value = 0;
+    } else {
+      const knownIds = new Set(posts.value.map((post) => post.id));
+      posts.value = [...posts.value, ...items.filter((post) => !knownIds.has(post.id))];
+    }
+
     postsPage.value = result.page ?? nextPage;
     postsTotalPages.value = result.totalPages ?? postsTotalPages.value;
   } catch (err) {
@@ -204,6 +251,92 @@ function applyPostReaction(result) {
   target.likesCount = result.likesCount;
   target.dislikesCount = result.dislikesCount;
   target.currentUserReaction = result.currentUserReaction;
+}
+
+function applyPostStats(statsItems) {
+  const statsById = new Map(statsItems.map((item) => [item.id, item]));
+
+  posts.value = posts.value.map((post) => {
+    const stats = statsById.get(post.id);
+    if (!stats) return post;
+
+    return {
+      ...post,
+      commentCount: stats.commentCount,
+      likesCount: stats.likesCount,
+      dislikesCount: stats.dislikesCount,
+      currentUserReaction: stats.currentUserReaction,
+    };
+  });
+}
+
+async function checkFreshPosts() {
+  if (!canWatchFeedUpdates.value || !acknowledgedTopId.value || document.hidden) {
+    return;
+  }
+
+  try {
+    const response = await postService.getFreshPosts({
+      afterPostId: acknowledgedTopId.value,
+      excludeIds: posts.value.map((post) => post.id),
+    });
+
+    const result = response.data ?? {};
+    freshPosts.value = Array.isArray(result.items) ? result.items : [];
+    freshFollowedCount.value = result.followedCount ?? 0;
+
+    if (freshPosts.value.length === 0 && (result.remainingCount ?? 0) === 0) {
+      acknowledgedTopId.value = posts.value[0]?.id ?? acknowledgedTopId.value;
+    }
+  } catch (err) {
+    console.error("Ошибка проверки новых постов:", err);
+  }
+}
+
+async function applyFreshPosts() {
+  if (!freshPosts.value.length) return;
+
+  const knownIds = new Set(posts.value.map((post) => post.id));
+  const nextFreshPosts = freshPosts.value.filter((post) => !knownIds.has(post.id));
+  posts.value = [...nextFreshPosts, ...posts.value];
+  freshPosts.value = [];
+  freshFollowedCount.value = 0;
+
+  await nextTick();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  checkFreshPosts();
+}
+
+async function refreshVisiblePostStats() {
+  if (document.hidden) return;
+
+  const ids = visiblePostIds.value.slice(0, 20);
+  if (!ids.length) return;
+
+  try {
+    const response = await postService.getStats(ids);
+    applyPostStats(Array.isArray(response.data) ? response.data : []);
+  } catch (err) {
+    console.error("Ошибка обновления счётчиков постов:", err);
+  }
+}
+
+function startFeedWatchers() {
+  stopFeedWatchers();
+  freshPostsTimer = window.setInterval(checkFreshPosts, FRESH_POSTS_INTERVAL_MS);
+  postStatsTimer = window.setInterval(refreshVisiblePostStats, POST_STATS_INTERVAL_MS);
+}
+
+function stopFeedWatchers() {
+  if (freshPostsTimer) {
+    window.clearInterval(freshPostsTimer);
+    freshPostsTimer = null;
+  }
+
+  if (postStatsTimer) {
+    window.clearInterval(postStatsTimer);
+    postStatsTimer = null;
+  }
 }
 
 function handleViewModeChange(mode) {
@@ -239,11 +372,16 @@ onMounted(async () => {
     }
 
     await resetAndLoadPosts();
+    startFeedWatchers();
   } catch (err) {
     console.error("Ошибка загрузки данных:", err);
   } finally {
     loading.value = false;
   }
+});
+
+onBeforeUnmount(() => {
+  stopFeedWatchers();
 });
 </script>
 
@@ -283,6 +421,27 @@ onMounted(async () => {
 .posts-area {
   width: 100%;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.fresh-posts-banner {
+  position: fixed;
+  top: 5.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  border: 1px solid var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.7rem 1.15rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  white-space: nowrap;
 }
 
 .posts-sentinel {
@@ -304,6 +463,12 @@ onMounted(async () => {
 
   .home-content {
     width: 100%;
+  }
+
+  .fresh-posts-banner {
+    top: 4.75rem;
+    max-width: calc(100vw - 2rem);
+    white-space: normal;
   }
 }
 </style>
