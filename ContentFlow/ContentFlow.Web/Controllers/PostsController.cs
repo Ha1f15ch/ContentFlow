@@ -38,6 +38,28 @@ public class PostsController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("fresh")]
+    public async Task<ActionResult<FreshPostsResultDto>> GetFreshPostsAsync(
+        [FromQuery] int afterPostId,
+        [FromQuery] string? excludeIds = null)
+    {
+        var currentUserId = User.GetUserId();
+        var result = await _mediator.Send(new GetFreshPostsQuery(
+            afterPostId,
+            currentUserId,
+            ParseIds(excludeIds)));
+
+        return Ok(result);
+    }
+
+    [HttpGet("stats")]
+    public async Task<ActionResult<List<PostStatsDto>>> GetPostStatsAsync([FromQuery] string? ids)
+    {
+        var currentUserId = User.GetUserId();
+        var result = await _mediator.Send(new GetPostStatsQuery(ParseIds(ids), currentUserId));
+        return Ok(result);
+    }
+
     [Authorize(Policy = "CanEditContent")]
     [HttpPost]
     public async Task<IActionResult> CreatePost([FromBody] CreatePostRequest request)
@@ -117,5 +139,21 @@ public class PostsController : ControllerBase
         _logger.LogInformation("Result published post = {Result}.", result);
         
         return Ok(result);
+    }
+
+    private static List<int> ParseIds(string? rawIds)
+    {
+        if (string.IsNullOrWhiteSpace(rawIds))
+        {
+            return [];
+        }
+
+        return rawIds
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(value => int.TryParse(value, out var id) ? id : 0)
+            .Where(id => id > 0)
+            .Distinct()
+            .Take(50)
+            .ToList();
     }
 }

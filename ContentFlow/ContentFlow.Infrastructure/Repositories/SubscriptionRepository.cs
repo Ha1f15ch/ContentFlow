@@ -132,4 +132,21 @@ public class SubscriptionRepository : ISubscriptionRepository
             .ToListAsync(ct);
     }
 
+    public async Task<List<int>> GetFollowingAuthorUserIdsAsync(
+        int followerProfileId,
+        CancellationToken ct = default)
+    {
+        return await _context.Subscriptions
+            .Where(subscription =>
+                subscription.UserProfileFollowerId == followerProfileId &&
+                subscription.DeactivatedAt == null)
+            .Join(
+                _context.UserProfiles,
+                subscription => subscription.UserProfileFollowingId,
+                profile => profile.Id,
+                (subscription, profile) => profile.UserId)
+            .Distinct()
+            .ToListAsync(ct);
+    }
+
 }

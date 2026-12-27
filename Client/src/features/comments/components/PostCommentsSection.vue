@@ -110,11 +110,13 @@ function normalizeComments(items) {
   });
 }
 
-async function loadComments() {
+async function loadComments({ silent = false } = {}) {
   if (!props.postId) return;
 
-  loading.value = true;
-  error.value = "";
+  if (!silent) {
+    loading.value = true;
+    error.value = "";
+  }
 
   try {
     const response = await commentService.getComments(props.postId);
@@ -122,14 +124,26 @@ async function loadComments() {
     loaded.value = true;
   } catch (e) {
     console.error("Ошибка загрузки комментариев", e);
-    error.value =
-      e?.response?.data?.message || "Не удалось загрузить комментарии.";
+    if (!silent) {
+      error.value =
+        e?.response?.data?.message || "Не удалось загрузить комментарии.";
+    }
   } finally {
-    loading.value = false;
+    if (!silent) {
+      loading.value = false;
+    }
   }
 
-  await scrollToTargetComment();
+  if (!silent) {
+    await scrollToTargetComment();
+  }
 }
+
+async function refreshComments() {
+  await loadComments({ silent: true });
+}
+
+defineExpose({ refreshComments });
 
 async function scrollToTargetComment() {
   if (!props.targetCommentId) return;

@@ -75,6 +75,23 @@ export const postService = {
     return apiClient.get(`/posts/${id}`);
   },
 
+  getFreshPosts({ afterPostId, excludeIds = [] } = {}) {
+    return apiClient.get("/posts/fresh", {
+      params: {
+        afterPostId,
+        excludeIds: excludeIds.join(","),
+      },
+    });
+  },
+
+  getStats(ids = []) {
+    return apiClient.get("/posts/stats", {
+      params: {
+        ids: ids.join(","),
+      },
+    });
+  },
+
   createPost(postData) {
     return apiClient.post("/posts", postData);
   },

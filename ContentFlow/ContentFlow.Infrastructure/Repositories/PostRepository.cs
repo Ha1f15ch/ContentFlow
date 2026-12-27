@@ -54,62 +54,7 @@ public class PostRepository : IPostRepository
             .Take(pageSize)
             .ToListAsync(ct);
 
-        var postIds = posts.Select(p => p.Id).ToList();
-        var authorIds = posts.Select(p => p.AuthorId).Distinct().ToList();
-
-        var authors = await _context.Users
-            .AsNoTracking()
-            .Where(u => authorIds.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, ct);
-
-        var commentCounts = await _context.Comments
-            .AsNoTracking()
-            .Where(c => postIds.Contains(c.PostId))
-            .GroupBy(c => c.PostId)
-            .Select(g => new { PostId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.PostId, x => x.Count, ct);
-
-        var reactionCounts = await _context.PostReactions
-            .AsNoTracking()
-            .Where(r => postIds.Contains(r.PostId))
-            .GroupBy(r => new { r.PostId, r.ReactionType })
-            .Select(g => new { g.Key.PostId, g.Key.ReactionType, Count = g.Count() })
-            .ToListAsync(ct);
-
-        var currentUserReactions = currentUserId.HasValue
-            ? await _context.PostReactions
-                .AsNoTracking()
-                .Where(r => postIds.Contains(r.PostId) && r.UserId == currentUserId.Value)
-                .ToDictionaryAsync(r => r.PostId, r => (ReactionType?)r.ReactionType, ct)
-            : new Dictionary<int, ReactionType?>();
-
-        var postReadModels = posts.Select(post =>
-        {
-            authors.TryGetValue(post.AuthorId, out var author);
-            var likesCount = reactionCounts
-                .Where(r => r.PostId == post.Id && r.ReactionType == ReactionType.Like)
-                .Sum(r => r.Count);
-            var dislikesCount = reactionCounts
-                .Where(r => r.PostId == post.Id && r.ReactionType == ReactionType.Dislike)
-                .Sum(r => r.Count);
-
-            return new PostReadModel(
-                post.Id,
-                post.Title,
-                post.Slug,
-                post.Excerpt,
-                post.Content,
-                post.AuthorId,
-                post.Status,
-                post.CreatedAt,
-                post.PublishedAt,
-                commentCounts.GetValueOrDefault(post.Id, 0),
-                author == null ? "Unknown Author" : (author.UserName ?? "Unknown Author"),
-                author?.AuthorAvatar,
-                likesCount,
-                dislikesCount,
-                currentUserReactions.GetValueOrDefault(post.Id));
-        }).ToList();
+        var postReadModels = await MapToReadModelsAsync(posts, currentUserId, ct);
 
         return new PaginatedResult<PostReadModel>(
             postReadModels,
@@ -150,5 +95,160 @@ public class PostRepository : IPostRepository
         post.MarkAsDeleted();
         _context.Posts.Update(post);
         return Task.CompletedTask;
+    }
+
+    public async Task<List<PostReadModel>> GetPublishedNewerThanAsync(
+        DateTime createdAt,
+        int postId,
+        IReadOnlyCollection<int> excludePostIds,
+        int? currentUserId = null,
+        CancellationToken ct = default)
+    {
+        var excludeIds = excludePostIds.Count == 0
+            ? new List<int>()
+            : excludePostIds.Distinct().ToList();
+
+        var query = _context.Posts
+            .AsNoTracking()
+            .Where(post => post.Status == PostStatus.Published)
+            .Where(post =>
+                post.CreatedAt > createdAt ||
+                (post.CreatedAt == createdAt && post.Id > postId));
+
+        if (excludeIds.Count > 0)
+        {
+            query = query.Where(post => !excludeIds.Contains(post.Id));
+        }
+
+        var posts = await query
+            .OrderByDescending(post => post.CreatedAt)
+            .ThenByDescending(post => post.Id)
+            .ToListAsync(ct);
+
+        return await MapToReadModelsAsync(posts, currentUserId, ct);
+    }
+
+    public async Task<List<PostStatsDto>> GetStatsByIdsAsync(
+        IReadOnlyCollection<int> postIds,
+        int? currentUserId = null,
+        CancellationToken ct = default)
+    {
+        var ids = postIds.Distinct().Take(20).ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var existingIds = await _context.Posts
+            .AsNoTracking()
+            .Where(post => ids.Contains(post.Id) && post.Status == PostStatus.Published)
+            .Select(post => post.Id)
+            .ToListAsync(ct);
+
+        if (existingIds.Count == 0)
+        {
+            return [];
+        }
+
+        var commentCounts = await _context.Comments
+            .AsNoTracking()
+            .Where(comment => existingIds.Contains(comment.PostId))
+            .GroupBy(comment => comment.PostId)
+            .Select(group => new { PostId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.PostId, item => item.Count, ct);
+
+        var reactionCounts = await _context.PostReactions
+            .AsNoTracking()
+            .Where(reaction => existingIds.Contains(reaction.PostId))
+            .GroupBy(reaction => new { reaction.PostId, reaction.ReactionType })
+            .Select(group => new { group.Key.PostId, group.Key.ReactionType, Count = group.Count() })
+            .ToListAsync(ct);
+
+        var currentUserReactions = currentUserId.HasValue
+            ? await _context.PostReactions
+                .AsNoTracking()
+                .Where(reaction => existingIds.Contains(reaction.PostId) && reaction.UserId == currentUserId.Value)
+                .ToDictionaryAsync(reaction => reaction.PostId, reaction => (ReactionType?)reaction.ReactionType, ct)
+            : new Dictionary<int, ReactionType?>();
+
+        return existingIds.Select(postId =>
+        {
+            var likesCount = reactionCounts
+                .Where(reaction => reaction.PostId == postId && reaction.ReactionType == ReactionType.Like)
+                .Sum(reaction => reaction.Count);
+            var dislikesCount = reactionCounts
+                .Where(reaction => reaction.PostId == postId && reaction.ReactionType == ReactionType.Dislike)
+                .Sum(reaction => reaction.Count);
+
+            return new PostStatsDto(
+                postId,
+                commentCounts.GetValueOrDefault(postId, 0),
+                likesCount,
+                dislikesCount,
+                currentUserReactions.GetValueOrDefault(postId));
+        }).ToList();
+    }
+
+    private async Task<List<PostReadModel>> MapToReadModelsAsync(
+        List<Post> posts,
+        int? currentUserId,
+        CancellationToken ct)
+    {
+        var postIds = posts.Select(post => post.Id).ToList();
+        var authorIds = posts.Select(post => post.AuthorId).Distinct().ToList();
+
+        var authors = await _context.Users
+            .AsNoTracking()
+            .Where(user => authorIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, ct);
+
+        var commentCounts = await _context.Comments
+            .AsNoTracking()
+            .Where(comment => postIds.Contains(comment.PostId))
+            .GroupBy(comment => comment.PostId)
+            .Select(group => new { PostId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.PostId, item => item.Count, ct);
+
+        var reactionCounts = await _context.PostReactions
+            .AsNoTracking()
+            .Where(reaction => postIds.Contains(reaction.PostId))
+            .GroupBy(reaction => new { reaction.PostId, reaction.ReactionType })
+            .Select(group => new { group.Key.PostId, group.Key.ReactionType, Count = group.Count() })
+            .ToListAsync(ct);
+
+        var currentUserReactions = currentUserId.HasValue
+            ? await _context.PostReactions
+                .AsNoTracking()
+                .Where(reaction => postIds.Contains(reaction.PostId) && reaction.UserId == currentUserId.Value)
+                .ToDictionaryAsync(reaction => reaction.PostId, reaction => (ReactionType?)reaction.ReactionType, ct)
+            : new Dictionary<int, ReactionType?>();
+
+        return posts.Select(post =>
+        {
+            authors.TryGetValue(post.AuthorId, out var author);
+            var likesCount = reactionCounts
+                .Where(reaction => reaction.PostId == post.Id && reaction.ReactionType == ReactionType.Like)
+                .Sum(reaction => reaction.Count);
+            var dislikesCount = reactionCounts
+                .Where(reaction => reaction.PostId == post.Id && reaction.ReactionType == ReactionType.Dislike)
+                .Sum(reaction => reaction.Count);
+
+            return new PostReadModel(
+                post.Id,
+                post.Title,
+                post.Slug,
+                post.Excerpt,
+                post.Content,
+                post.AuthorId,
+                post.Status,
+                post.CreatedAt,
+                post.PublishedAt,
+                commentCounts.GetValueOrDefault(post.Id, 0),
+                author == null ? "Unknown Author" : (author.UserName ?? "Unknown Author"),
+                author?.AuthorAvatar,
+                likesCount,
+                dislikesCount,
+                currentUserReactions.GetValueOrDefault(post.Id));
+        }).ToList();
     }
 }
